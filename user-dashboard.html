@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - EarthWatch</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="user-nav">
+        <div class="nav-brand">
+            <i class="fas fa-globe-americas"></i>
+            <span>EarthWatch</span>
+        </div>
+        <div class="nav-links">
+            <a href="index.html"><i class="fas fa-home"></i> Home</a>
+            <a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </nav>
+
+    <div class="user-dashboard">
+        <div class="dashboard-header">
+            <div>
+                <h1>Travel Alerts Dashboard</h1>
+                <p>Monitor real-time travel alerts and safety information</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn-secondary" id="refreshBtn">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <i class="fas fa-bell"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="totalAlerts">0</h3>
+                    <p>Total Alerts</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="criticalAlerts">0</h3>
+                    <p>Critical</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="activeCountries">0</h3>
+                    <p>Countries</p>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-info">
+                    <h3 id="lastUpdated">--</h3>
+                    <p>Last Update</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-content">
+            <div class="filters-section">
+                <div class="filter-group">
+                    <label>Region</label>
+                    <select id="regionFilter">
+                        <option value="">All Regions</option>
+                        <option value="North America">North America</option>
+                        <option value="Europe">Europe</option>
+                        <option value="Asia">Asia</option>
+                        <option value="Africa">Africa</option>
+                        <option value="South America">South America</option>
+                        <option value="Oceania">Oceania</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Alert Level</label>
+                    <select id="severityFilter">
+                        <option value="">All Levels</option>
+                        <option value="Critical">Critical</option>
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Category</label>
+                    <select id="categoryFilter">
+                        <option value="">All Categories</option>
+                        <option value="Natural Disaster">Natural Disaster</option>
+                        <option value="Health Advisory">Health Advisory</option>
+                        <option value="Security">Security</option>
+                        <option value="Weather">Weather</option>
+                        <option value="Political">Political</option>
+                    </select>
+                </div>
+                <button class="btn-primary" id="applyFilters">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+                <button class="btn-secondary" id="clearFilters">
+                    <i class="fas fa-times"></i> Clear
+                </button>
+            </div>
+
+            <div class="alerts-container">
+                <div class="alerts-grid" id="alertsGrid">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (!sessionStorage.getItem('userLoggedIn') || sessionStorage.getItem('userType') !== 'user') {
+            window.location.href = 'user-login.html';
+        }
+
+        const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+            ? 'http://localhost:3000/api/alerts' 
+            : '/api/alerts';
+
+        let alertsData = [];
+        let currentFilters = {
+            region: '',
+            severity: '',
+            category: ''
+        };
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            sessionStorage.removeItem('userLoggedIn');
+            sessionStorage.removeItem('userType');
+            window.location.href = 'index.html';
+        });
+
+        document.getElementById('refreshBtn').addEventListener('click', fetchAlerts);
+
+        document.getElementById('applyFilters').addEventListener('click', () => {
+            currentFilters = {
+                region: document.getElementById('regionFilter').value,
+                severity: document.getElementById('severityFilter').value,
+                category: document.getElementById('categoryFilter').value
+            };
+            renderAlerts();
+        });
+
+        document.getElementById('clearFilters').addEventListener('click', () => {
+            document.getElementById('regionFilter').value = '';
+            document.getElementById('severityFilter').value = '';
+            document.getElementById('categoryFilter').value = '';
+            currentFilters = { region: '', severity: '', category: '' };
+            renderAlerts();
+        });
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Failed to fetch alerts');
+                alertsData = await response.json();
+                updateStats();
+                renderAlerts();
+                document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Error fetching alerts:', error);
+                document.getElementById('alertsGrid').innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <p>Failed to load alerts. Please try again.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalAlerts').textContent = alertsData.length;
+            document.getElementById('criticalAlerts').textContent = alertsData.filter(a => a.severity === 'Critical').length;
+            const countries = new Set(alertsData.map(a => a.country));
+            document.getElementById('activeCountries').textContent = countries.size;
+        }
+
+        function getFilteredAlerts() {
+            return alertsData.filter(alert => {
+                if (currentFilters.region && alert.region !== currentFilters.region) return false;
+                if (currentFilters.severity && alert.severity !== currentFilters.severity) return false;
+                if (currentFilters.category && alert.category !== currentFilters.category) return false;
+                return true;
+            });
+        }
+
+        function renderAlerts() {
+            const grid = document.getElementById('alertsGrid');
+            const filtered = getFilteredAlerts();
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-search"></i>
+                        <p>No alerts match your filters</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(alert => `
+                <div class="alert-card severity-${alert.severity.toLowerCase()}">
+                    <div class="alert-header">
+                        <span class="alert-severity severity-${alert.severity.toLowerCase()}">${alert.severity}</span>
+                        <span class="alert-category">${alert.category}</span>
+                    </div>
+                    <h3 class="alert-title">${alert.title}</h3>
+                    <p class="alert-description">${alert.description}</p>
+                    <div class="alert-meta">
+                        <span><i class="fas fa-map-marker-alt"></i> ${alert.country}, ${alert.region}</span>
+                        <span><i class="fas fa-clock"></i> ${new Date(alert.date).toLocaleDateString()}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        fetchAlerts();
+    </script>
+</body>
+</html>

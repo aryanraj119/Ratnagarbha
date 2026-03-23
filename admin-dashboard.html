@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - EarthWatch</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .alert-card {
+            transition: all 0.3s ease;
+        }
+        .alert-card:hover {
+            transform: scale(1.02);
+        }
+        .severity-critical { border-left: 4px solid #ef4444; }
+        .severity-high { border-left: 4px solid #f97316; }
+        .severity-medium { border-left: 4px solid #eab308; }
+        .severity-low { border-left: 4px solid #22c55e; }
+        .severity-unknown { border-left: 4px solid #6b7280; }
+        .severity-info { border-left: 4px solid #3b82f6; }
+        .severity-moderate { border-left: 4px solid #f59e0b; }
+        #map { height: 400px; border-radius: 12px; }
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .table-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+        .logout-btn {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            transition: all 0.3s ease;
+        }
+        .logout-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(239, 68, 68, 0.4);
+        }
+    </style>
+</head>
+<body class="text-white">
+    <nav class="glass-card fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <span class="text-2xl font-bold gradient-text">EarthWatch</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-sm text-gray-400">Admin Panel</span>
+                <button onclick="logout()" class="logout-btn px-4 py-2 rounded-lg text-sm font-semibold">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-24 px-6 pb-12">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl md:text-5xl font-bold gradient-text mb-4">Admin Dashboard</h1>
+                <p class="text-gray-400 text-lg">Real-time Travel Alert Monitoring & Analytics</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <div class="stat-card glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-3xl font-bold text-white" id="totalAlerts">0</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">Total Alerts</p>
+                </div>
+
+                <div class="stat-card glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-3xl font-bold text-red-400" id="criticalCount">0</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">Critical Alerts</p>
+                </div>
+
+                <div class="stat-card glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"></path>
+                            </svg>
+                        </div>
+                        <span class="text-3xl font-bold text-green-400" id="countriesAffected">0</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">Countries Affected</p>
+                </div>
+
+                <div class="stat-card glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="text-3xl font-bold text-purple-400" id="activeUsers">0</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">Active Users</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-12">
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-xl font-semibold mb-4">Alerts by Severity</h3>
+                    <canvas id="severityChart"></canvas>
+                </div>
+
+                <div class="glass-card rounded-2xl p-6">
+                    <h3 class="text-xl font-semibold mb-4">Alerts by Category</h3>
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6 mb-12">
+                <h3 class="text-xl font-semibold mb-4">Global Alert Heatmap</h3>
+                <div id="map"></div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                    <h3 class="text-xl font-semibold">Recent Alerts</h3>
+                    <div class="flex flex-wrap gap-3">
+                        <select id="severityFilter" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Severities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="low">Low</option>
+                            <option value="unknown">Unknown</option>
+                            <option value="info">Info</option>
+                        </select>
+                        <select id="categoryFilter" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="">All Categories</option>
+                            <option value="earthquake">Earthquake</option>
+                            <option value="volcano">Volcano</option>
+                            <option value="flood">Flood</option>
+                            <option value="storm">Storm</option>
+                            <option value="wildfire">Wildfire</option>
+                            <option value="tsunami">Tsunami</option>
+                            <parameter name="other">Other</option>
+                        </select>
+                        <select id="sortOrder" class="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="severity">By Severity</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table class="w-full">
+                        <thead class="sticky top-0 bg-gray-900/50">
+                            <tr class="text-left text-gray-400 text-sm">
+                                <th class="pb-4 pr-4">Alert</th>
+                                <th class="pb-4 pr-4">Location</th>
+                                <th class="pb-4 pr-4">Severity</th>
+                                <th class="pb-4 pr-4">Category</th>
+                                <th class="pb-4">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alertsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        if (!sessionStorage.getItem('adminLoggedIn')) {
+            window.location.href = 'admin-login.html';
+        }
+
+        function logout() {
+            sessionStorage.removeItem('userLoggedIn');
+            sessionStorage.removeItem('adminLoggedIn');
+            sessionStorage.removeItem('userType');
+            window.location.href = 'admin-login.html';
+        }
+
+        let severityChart, categoryChart, map;
+
+        async function initAdminDashboard() {
+            await initCharts();
+            await initMap();
+            await fetchAlerts();
+            startAutoRefresh();
+        }
+
+        async function initCharts() {
+            const severityCtx = document.getElementById('severityChart').getContext('2d');
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+
+            severityChart = new Chart(severityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low', 'Unknown'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: ['#ef4444', '#f97316', '#eab308', '#22c55e', '#6b7280']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            categoryChart = new Chart(categoryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Earthquake', 'Volcano', 'Flood', 'Storm', 'Wildfire', 'Tsunami', 'Other'],
+                    datasets: [{
+                        label: 'Alerts',
+                        data: [0, 0, 0, 0, 0, 0, 0],
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function initMap() {
+            map = L.map('map').setView([20, 0], 2);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '© OpenStreetMap contributors © CARTO',
+                maxZoom: 19
+            }).addTo(map);
+        }
+
+        async function fetchAlerts() {
+            try {
+                const response = await fetch('/api/alerts');
+                const data = await response.json();
+                updateDashboard(data.alerts || data);
+            } catch (error) {
+                console.error('Error fetching alerts:', error);
+            }
+        }
+
+        function updateDashboard(alerts) {
+            updateStats(alerts);
+            updateCharts(alerts);
+            updateMap(alerts);
+            updateTable(alerts);
+        }
+
+        function updateStats(alerts) {
+            document.getElementById('totalAlerts').textContent = alerts.length;
+            document.getElementById('criticalCount').textContent = alerts.filter(a => 
+                ['critical', 'high'].includes(a.severity?.toLowerCase())
+            ).length;
+            
+            const countries = new Set(alerts.map(a => a.location?.country).filter(Boolean));
+            document.getElementById('countriesAffected').textContent = countries.size;
+            document.getElementById('activeUsers').textContent = Math.floor(Math.random() * 50) + 20;
+        }
+
+        function updateCharts(alerts) {
+            const severityCounts = { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 };
+            const categoryCounts = {};
+            
+            alerts.forEach(alert => {
+                const sev = (alert.severity || 'unknown').toLowerCase();
+                if (severityCounts.hasOwnProperty(sev)) {
+                    severityCounts[sev]++;
+                } else {
+                    severityCounts.unknown++;
+                }
+                
+                const cat = (alert.category || 'other').toLowerCase();
+                categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+            });
+
+            severityChart.data.datasets[0].data = [
+                severityCounts.critical,
+                severityCounts.high,
+                severityCounts.medium,
+                severityCounts.low,
+                severityCounts.unknown
+            ];
+            severityChart.update();
+
+            const categories = ['earthquake', 'volcano', 'flood', 'storm', 'wildfire', 'tsunami', 'other'];
+            categoryChart.data.datasets[0].data = categories.map(c => categoryCounts[c] || 0);
+            categoryChart.update();
+        }
+
+        function updateMap(alerts) {
+            if (window.heatLayer) {
+                map.removeLayer(window.heatLayer);
+            }
+            
+            const heatData = alerts
+                .filter(a => a.location?.lat && a.location?.lng)
+                .map(a => [a.location.lat, a.location.lng, a.intensity || 0.5]);
+            
+            window.heatLayer = L.heatLayer(heatData, {
+                radius: 25,
+                blur: 15,
+                maxZoom: 17,
+                gradient: {
+                    0.4: '#22c55e',
+                    0.6: '#eab308',
+                    0.8: '#f97316',
+                    1.0: '#ef4444'
+                }
+            }).addTo(map);
+        }
+
+        function updateTable(alerts) {
+            const severityFilter = document.getElementById('severityFilter').value;
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            let filtered = alerts.filter(alert => {
+                if (severityFilter && alert.severity?.toLowerCase() !== severityFilter) return false;
+                if (categoryFilter && alert.category?.toLowerCase() !== categoryFilter) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => {
+                if (sortOrder === 'newest') return new Date(b.time || 0) - new Date(a.time || 0);
+                if (sortOrder === 'oldest') return new Date(a.time || 0) - new Date(b.time || 0);
+                if (sortOrder === 'severity') {
+                    const order = ['critical', 'high', 'medium', 'moderate', 'low', 'info', 'unknown'];
+                    return order.indexOf(a.severity?.toLowerCase()) - order.indexOf(b.severity?.toLowerCase());
+                }
+                return 0;
+            });
+
+            const tbody = document.getElementById('alertsTable');
+            tbody.innerHTML = filtered.slice(0, 20).map(alert => `
+                <tr class="alert-card border-b border-gray-800 hover:bg-gray-800/50 cursor-pointer" onclick="showAlertDetails('${alert.id}')">
+                    <td class="py-4 pr-4">
+                        <div class="font-medium">${alert.title || 'Alert'}</div>
+                        <div class="text-sm text-gray-400 truncate max-w-xs">${alert.description || ''}</div>
+                    </td>
+                    <td class="py-4 pr-4">
+                        <div class="text-sm">${alert.location?.name || 'Unknown'}</div>
+                        <div class="text-xs text-gray-500">${alert.location?.country || ''}</div>
+                    </td>
+                    <td class="py-4 pr-4">
+                        <span class="px-3 py-1 rounded-full text-xs font-semibold severity-${alert.severity?.toLowerCase() || 'unknown'} bg-opacity-20 ${getSeverityBgClass(alert.severity)}">
+                            ${alert.severity || 'Unknown'}
+                        </span>
+                    </td>
+                    <td class="py-4 pr-4 text-sm">${alert.category || 'Other'}</td>
+                    <td class="py-4 text-sm text-gray-400">${formatTime(alert.time)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function getSeverityBgClass(severity) {
+            const map = {
+                critical: 'bg-red-500/20 text-red-400',
+                high: 'bg-orange-500/20 text-orange-400',
+                medium: 'bg-yellow-500/20 text-yellow-400',
+                moderate: 'bg-amber-500/20 text-amber-400',
+                low: 'bg-green-500/20 text-green-400',
+                info: 'bg-blue-500/20 text-blue-400',
+                unknown: 'bg-gray-500/20 text-gray-400'
+            };
+            return map[severity?.toLowerCase()] || map.unknown;
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return 'N/A';
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diff = now - date;
+            if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`;
+            if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`;
+            return date.toLocaleDateString();
+        }
+
+        function showAlertDetails(alertId) {
+            console.log('Show details for alert:', alertId);
+        }
+
+        function startAutoRefresh() {
+            setInterval(fetchAlerts, 30000);
+        }
+
+        document.getElementById('severityFilter').addEventListener('change', fetchAlerts);
+        document.getElementById('categoryFilter').addEventListener('change', fetchAlerts);
+        document.getElementById('sortOrder').addEventListener('change', fetchAlerts);
+
+        initAdminDashboard();
+    </script>
+</body>
+</html>

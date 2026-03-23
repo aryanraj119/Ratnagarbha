@@ -1,0 +1,19 @@
+{
+  "name": "earthwatch-alert-monitor",
+  "version": "1.0.0",
+  "description": "Real-time Earth event monitoring with AI-powered summaries",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node server/server.js"
+  },
+  "keywords": ["earth", "alerts", "monitoring", "gemini"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}

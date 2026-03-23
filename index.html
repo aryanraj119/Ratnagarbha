@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EarthWatch — Global Alert Monitor</title>
+  <meta name="description" content="Real-time Earth event monitoring with AI-powered summaries. Track earthquakes, wildfires, storms, and disasters worldwide.">
+
+  <!-- fontawesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Chart.js for admin dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Globe.gl (3D globe with Three.js) -->
+  <script src="https://unpkg.com/globe.gl@2.45.1/dist/globe.gl.min.js"></script>
+
+  <!-- stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header>
+    <nav>
+      <a class="nav-items active" href="#home" onclick="scrollToSection('home')">Home</a>
+      <a class="nav-items" href="#user-dashboard" onclick="scrollToSection('user-dashboard')">User Dashboard</a>
+      <a class="nav-items" href="#admin-dashboard" onclick="scrollToSection('admin-dashboard')">Admin Dashboard</a>
+      <a class="nav-items" href="#contacts">Contacts</a>
+    </nav>
+  </header>
+
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 1: HERO / HOME
+       ═══════════════════════════════════════════ -->
+  <section id="home" class="section hero-section">
+    <div class="content">
+      <img src="img/bac 3.png" alt="" class="back-3">
+      <div class="title">
+        <h3>Real-Time Global Event Monitor</h3>
+        <h1>EarthWatch</h1>
+      </div>
+      <img src="img/bac 2.2.png" alt="" class="back-2">
+      <img src="img/bac 1.png" alt="" class="back-1">
+
+      <div class="earth-dashboard">
+        <div class="map-container">
+          <div id="globe-container"></div>
+        </div>
+        <div class="alert-sidebar">
+          <div class="alert-sidebar-header">
+            <h2><i class="fa-solid fa-triangle-exclamation"></i> Alerts</h2>
+            <span id="alert-count">Loading...</span>
+          </div>
+          <span id="fetch-status" class="fetch-status">Connecting...</span>
+          <div id="alert-list" class="alert-list">
+            <div class="alert-empty">Fetching global events...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider">
+        <i class="fa-solid fa-chevron-left"></i>
+        <i class="fa-solid fa-chevron-right"></i>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 2: USER DASHBOARD
+       ═══════════════════════════════════════════ -->
+  <section id="user-dashboard" class="section dashboard-section">
+    <div class="dash-header">
+      <div class="dash-header-left">
+        <i class="fa-solid fa-earth-americas dash-header-icon"></i>
+        <div>
+          <h2>User Dashboard</h2>
+          <p>Real-time global event monitoring & analysis</p>
+        </div>
+      </div>
+      <div class="dash-header-right">
+        <span id="user-live-dot" class="live-dot"></span>
+        <span class="live-label">LIVE</span>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="user-stats-row">
+      <div class="stat-card stat-total">
+        <i class="fa-solid fa-bell"></i>
+        <div>
+          <span class="stat-number" id="u-total">—</span>
+          <span class="stat-label">Total Alerts</span>
+        </div>
+      </div>
+      <div class="stat-card stat-high">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <div>
+          <span class="stat-number" id="u-high">—</span>
+          <span class="stat-label">High Severity</span>
+        </div>
+      </div>
+      <div class="stat-card stat-medium">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <div>
+          <span class="stat-number" id="u-medium">—</span>
+          <span class="stat-label">Medium</span>
+        </div>
+      </div>
+      <div class="stat-card stat-low">
+        <i class="fa-solid fa-circle-check"></i>
+        <div>
+          <span class="stat-number" id="u-low">—</span>
+          <span class="stat-label">Low</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="user-filter-bar">
+      <div class="filter-group">
+        <label>Severity</label>
+        <select id="filter-severity">
+          <option value="all">All</option>
+          <option value="high">🔴 High</option>
+          <option value="medium">🟠 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Source</label>
+        <select id="filter-source">
+          <option value="all">All Sources</option>
+          <option value="USGS">USGS</option>
+          <option value="EONET">EONET</option>
+          <option value="GDACS">GDACS</option>
+        </select>
+      </div>
+      <div class="filter-group search-group">
+        <label>Search</label>
+        <input type="text" id="filter-search" placeholder="Search alerts...">
+      </div>
+      <button id="filter-reset" class="filter-reset-btn">
+        <i class="fa-solid fa-rotate-left"></i> Reset
+      </button>
+    </div>
+
+    <!-- Filtered Alert Cards -->
+    <div id="user-alert-grid" class="user-alert-grid">
+      <div class="alert-empty">Loading alerts...</div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SECTION 3: ADMIN DASHBOARD
+       ═══════════════════════════════════════════ -->
+  <section id="admin-dashboard" class="section dashboard-section admin-section">
+    <div class="dash-header">
+      <div class="dash-header-left">
+        <i class="fa-solid fa-gauge-high dash-header-icon admin-icon"></i>
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p>System analytics, event management & monitoring</p>
+        </div>
+      </div>
+      <div class="dash-header-right">
+        <span class="admin-role-badge"><i class="fa-solid fa-shield-halved"></i> Admin</span>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="admin-summary-row">
+      <div class="admin-card">
+        <div class="admin-card-icon" style="background:rgba(59,130,246,0.15); color:#3b82f6;">
+          <i class="fa-solid fa-bell"></i>
+        </div>
+        <div>
+          <span class="admin-card-number" id="a-total">—</span>
+          <span class="admin-card-label">Total Alerts</span>
+        </div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-icon" style="background:rgba(239,68,68,0.15); color:#ef4444;">
+          <i class="fa-solid fa-fire"></i>
+        </div>
+        <div>
+          <span class="admin-card-number" id="a-high">—</span>
+          <span class="admin-card-label">Critical Events</span>
+        </div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-icon" style="background:rgba(34,197,94,0.15); color:#22c55e;">
+          <i class="fa-solid fa-satellite-dish"></i>
+        </div>
+        <div>
+          <span class="admin-card-number" id="a-sources">—</span>
+          <span class="admin-card-label">Data Sources</span>
+        </div>
+      </div>
+      <div class="admin-card">
+        <div class="admin-card-icon" style="background:rgba(168,85,247,0.15); color:#a855f7;">
+          <i class="fa-solid fa-clock"></i>
+        </div>
+        <div>
+          <span class="admin-card-number" id="a-updated">—</span>
+          <span class="admin-card-label">Last Refresh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="admin-charts-row">
+      <div class="admin-chart-card">
+        <h3><i class="fa-solid fa-chart-pie"></i> Severity Breakdown</h3>
+        <div class="chart-wrapper">
+          <canvas id="chart-severity"></canvas>
+        </div>
+      </div>
+      <div class="admin-chart-card">
+        <h3><i class="fa-solid fa-chart-bar"></i> Source Distribution</h3>
+        <div class="chart-wrapper">
+          <canvas id="chart-sources"></canvas>
+        </div>
+      </div>
+      <div class="admin-chart-card">
+        <h3><i class="fa-solid fa-chart-line"></i> Timeline (Last 7 Days)</h3>
+        <div class="chart-wrapper">
+          <canvas id="chart-timeline"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Status Row -->
+    <div class="admin-status-row">
+      <div class="status-item status-ok">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>API</span>
+        <span class="status-value" id="sys-api">Healthy</span>
+      </div>
+      <div class="status-item status-ok">
+        <i class="fa-solid fa-database"></i>
+        <span>Cache</span>
+        <span class="status-value" id="sys-cache">Active</span>
+      </div>
+      <div class="status-item status-ok">
+        <i class="fa-solid fa-rotate"></i>
+        <span>Polling</span>
+        <span class="status-value">Every 5 min</span>
+      </div>
+      <div class="status-item">
+        <i class="fa-solid fa-gem"></i>
+        <span>Gemini AI</span>
+        <span class="status-value" id="sys-gemini">Connected</span>
+      </div>
+    </div>
+
+    <!-- Alert Table -->
+    <div class="admin-table-card">
+      <div class="table-header">
+        <h3><i class="fa-solid fa-table-list"></i> All Events</h3>
+        <span class="table-count" id="table-count">0 events</span>
+      </div>
+      <div class="table-scroll">
+        <table id="admin-table">
+          <thead>
+            <tr>
+              <th>Severity</th>
+              <th>Title</th>
+              <th>Source</th>
+              <th>Coordinates</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="admin-table-body">
+            <tr><td colspan="5" class="table-empty">Loading data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+
+  <script src="app.js"></script>
+</body>
+</html>
